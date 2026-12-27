@@ -1,8 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6faf7;
+  --foreground: #0f172a;
+  --accent: #16a34a;
+  --accent-dark: #15803d;
+  --sidebar1: #022c22;
+  --sidebar2: #0f172a;
+  --page-bg: #f6faf7;
+}
+
+html[data-theme="claro"] {
+  --accent: #16a34a; --accent-dark: #15803d;
+  --sidebar1: #022c22; --sidebar2: #0f172a; --page-bg: #f6faf7;
+}
+html[data-theme="oscuro"] {
+  --accent: #22c55e; --accent-dark: #16a34a;
+  --sidebar1: #020617; --sidebar2: #0b1120; --page-bg: #0b1220;
+}
+html[data-theme="oceano"] {
+  --accent: #0284c7; --accent-dark: #0369a1;
+  --sidebar1: #082f49; --sidebar2: #0c1a2e; --page-bg: #eff6fb;
+}
+html[data-theme="violeta"] {
+  --accent: #7c3aed; --accent-dark: #6d28d9;
+  --sidebar1: #2e1065; --sidebar2: #1e1b4b; --page-bg: #f5f3ff;
 }
 
 @theme inline {
@@ -12,15 +34,76 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--page-bg);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0.01em;
+  transition: background 0.35s ease, color 0.35s ease;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: #bbf7d0;
+}
+
+.app-sidebar {
+  background: linear-gradient(180deg, var(--sidebar1), var(--sidebar2));
+  transition: background 0.35s ease;
+}
+
+/* Botones 3D */
+.btn3d {
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+  transform: translateY(0);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+.btn3d:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+.btn3d:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+button {
+  transition: transform 0.08s ease, filter 0.15s ease;
+}
+button:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Tema oscuro: adapta tarjetas y textos de Tailwind */
+html[data-theme="oscuro"] .bg-white { background-color: #131c2e; }
+html[data-theme="oscuro"] .bg-slate-50 { background-color: #1e293b; }
+html[data-theme="oscuro"] .text-slate-900 { color: #f1f5f9; }
+html[data-theme="oscuro"] .text-slate-800 { color: #e2e8f0; }
+html[data-theme="oscuro"] .text-slate-700 { color: #cbd5e1; }
+html[data-theme="oscuro"] .text-slate-600 { color: #94a3b8; }
+html[data-theme="oscuro"] .text-slate-500 { color: #94a3b8; }
+html[data-theme="oscuro"] .border-slate-100 { border-color: #1e293b; }
+html[data-theme="oscuro"] .border-slate-200 { border-color: #334155; }
+html[data-theme="oscuro"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
+html[data-theme="oscuro"] input,
+html[data-theme="oscuro"] select,
+html[data-theme="oscuro"] textarea { background-color: #0f172a; color: #e2e8f0; border-color: #334155; }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+  #print-area {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    box-shadow: none !important;
+  }
 }

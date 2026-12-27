@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local dev/test artifacts (never publish)
+dev.log
+crear-usuarios-test.mjs
