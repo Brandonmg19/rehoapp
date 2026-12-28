@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { waLink, waMessages } from "@/lib/whatsapp";
 import { PageHeader, StatCard, StatusBadge, cardCls, money } from "@/components/ui";
 
-type Sale = { id: string; invoice_number: number; grand_total: number; status: string; payment_method: string | null; customer_id: string | null; created_at: string };
+type Sale = { id: string; invoice_number: number; grand_total: number; status: string; payment_method: string | null; customer_id: string | null; warehouse_id: string | null; created_at: string };
 type Customer = { id: string; full_name: string; phone: string | null };
 type Delivery = { sale_id: string; status: string };
 
@@ -43,12 +43,52 @@ export default function PedidosManager() {
   const filtered = useMemo(() => sales.filter((s) => filter === "todos" || s.status === filter), [sales, filter]);
   const pendingTotal = sales.filter((s) => s.status === "PENDIENTE").reduce((sum, s) => sum + Number(s.grand_total), 0);
 
+  async function refundSale(sale: Sale) {
+    // Devuelve la mercadería al stock y registra el reembolso del dinero. La venta NO se elimina.
+    const { data: items, error: ie } = await supabase.from("sale_items").select("*").eq("sale_id", sale.id);
+    if (ie) throw new Error(ie.message);
+    for (const item of items ?? []) {
+      const { data: invRows } = await supabase.from("inventory").select("*").eq("variant_id", item.variant_id).eq("warehouse_id", sale.warehouse_id ?? "");
+      const row = invRows?.[0];
+      if (row) {
+        const { error } = await supabase.from("inventory").update({ quantity: row.quantity + item.quantity }).eq("id", row.id);
+        if (error) throw new Error(error.message);
+      } else if (sale.warehouse_id) {
+        const { error } = await supabase.from("inventory").insert({ variant_id: item.variant_id, warehouse_id: sale.warehouse_id, quantity: item.quantity, min_stock: 5 });
+        if (error) throw new Error(error.message);
+      }
+      await supabase.from("inventory_logs").insert({
+        variant_id: item.variant_id, warehouse_id: sale.warehouse_id, type: "AJUSTE",
+        quantity_change: item.quantity, reference_id: sale.id,
+        reason: `Devolución venta #${sale.invoice_number} · reembolso ${money(sale.grand_total)} (${sale.payment_method ?? "pago original"})`,
+      });
+    }
+    await supabase.from("documents").insert({
+      name: `Devolución venta #${sale.invoice_number} — reembolso ${money(sale.grand_total)}`,
+      file_url: `/ventas/${sale.id}`, doc_type: "DEVOLUCION", reference_id: sale.id,
+    });
+    const { error } = await supabase.from("sales").update({ status: "DEVOLUCION" }).eq("id", sale.id);
+    if (error) throw new Error(error.message);
+  }
+
   async function changeStatus(sale: Sale, next: string) {
     setError(""); setOk("");
-    const { error } = await supabase.from("sales").update({ status: next }).eq("id", sale.id);
-    if (error) { setError(error.message); return; }
-    setOk(`Pedido #${sale.invoice_number} ahora está "${next}".`);
-    await load();
+    try {
+      if (next === "DEVOLUCION") {
+        if (sale.status === "DEVOLUCION") return;
+        if (!window.confirm(`Registrar devolución de la venta #${sale.invoice_number} por ${money(sale.grand_total)}?\n\n• La mercadería vuelve al stock del almacén\n• El dinero se marca como reembolsado (${sale.payment_method ?? "pago original"})\n• La venta queda guardada en el historial como DEVUELTA (no se elimina)`)) return;
+        await refundSale(sale);
+        setOk(`↩ Devolución registrada: ${money(sale.grand_total)} reembolsados al cliente y stock devuelto al almacén. La venta #${sale.invoice_number} quedó en el historial como DEVOLUCIÓN.`);
+      } else {
+        if (next === "CANCELADA" && !window.confirm(`¿Cancelar el pedido #${sale.invoice_number}? Si ya fue pagado, usa “DEVOLUCION” para devolver dinero y stock.`)) return;
+        const { error } = await supabase.from("sales").update({ status: next }).eq("id", sale.id);
+        if (error) { setError(error.message); return; }
+        setOk(`Pedido #${sale.invoice_number} ahora está "${next}".`);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al cambiar el estado.");
+    }
   }
 
   return (

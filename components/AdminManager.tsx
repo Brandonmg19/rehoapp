@@ -272,7 +272,7 @@ create policy "auth_all_invitations" on public.invitations for all to authentica
 
   return (
     <main className="p-6 md:p-8">
-      <PageHeader title="Administración y nube" description="Salud de tu sistema: cuántos registros hay en cada tabla, qué hay en el almacenamiento y un respaldo descargable.">
+      <PageHeader title="Administración y nube" description="Ve cómo está tu información, guarda una copia de seguridad de todo y prepara datos de prueba para practicar.">
         <button onClick={downloadBackup} className={btnDark}>⬇ Descargar respaldo (JSON)</button>
       </PageHeader>
 
@@ -281,14 +281,14 @@ create policy "auth_all_invitations" on public.invitations for all to authentica
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Registros totales" value={String(totalRows)} hint="Suma de todas las tablas" tone="blue" />
         <StatCard label="Ventas" value={String(counts.sales ?? 0)} tone="green" />
-        <StatCard label="Movimientos (Kardex)" value={String(counts.inventory_logs ?? 0)} hint="Entradas, salidas y traspasos" />
-        <StatCard label="Buckets de archivos" value={String(buckets.length)} hint={buckets.length ? buckets.map((b) => b.name).join(", ") : "Crea los buckets en Supabase"} tone={buckets.length ? "green" : "amber"} />
+        <StatCard label="Movimientos registrados" value={String(counts.inventory_logs ?? 0)} hint="Entradas, salidas y traspasos" />
+        <StatCard label="Carpetas de archivos" value={String(buckets.length)} hint={buckets.length ? buckets.map((b) => b.name).join(", ") : "Actívalas con el botón de abajo"} tone={buckets.length ? "green" : "amber"} />
       </div>
 
       <section className={`${cardCls} mb-6 border-2 border-dashed border-green-300`}>
         <h2 className="text-lg font-bold">🧪 Análisis QA y datos de prueba</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-500">
-          Carga <b>50 registros de prueba por tabla</b> (productos, variantes, stock, clientes, ventas, detalles, entregas, Kardex y documentos, más 3 almacenes QA).
+          Carga <b>50 datos de prueba</b> de cada tipo (productos, stock, clientes, ventas, entregas e historial, más 3 almacenes de prueba).
           Todo lleva el prefijo <b>__QA__</b> y se puede quitar con un botón. Los usuarios reales/de prueba no se tocan.
           El análisis revisa caja blanca (integridad interna) y caja negra (flujo visible) y muestra las falencias encontradas.
         </p>
@@ -339,6 +339,7 @@ create policy "auth_all_invitations" on public.invitations for all to authentica
               <div className="flex gap-2">
                 <button onClick={createBuckets} className="rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700">Crear buckets</button>
                 <button onClick={() => { navigator.clipboard?.writeText(SECURITY_SQL); setBucketMsg("SQL de seguridad copiado. Pégalo en Supabase → SQL Editor y ejecútalo DESPUÉS de crear tu cuenta ADMIN."); }} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Copiar SQL seguridad</button>
+                <button onClick={() => { navigator.clipboard?.writeText("alter table public.profiles add column if not exists permissions jsonb not null default '{}'::jsonb;"); setBucketMsg("SQL de permisos copiado. Pégalo en Supabase → SQL Editor → Run para activar los permisos por usuario en Equipo."); }} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700">Copiar SQL permisos</button>
               </div>
             </div>
             {bucketMsg && <p className="mt-3 break-all rounded-2xl bg-slate-50 p-3 text-sm font-medium text-slate-700">{bucketMsg}</p>}
@@ -365,7 +366,7 @@ create policy "auth_all_invitations" on public.invitations for all to authentica
           </section>
 
           <section className={cardCls}>
-            <h2 className="text-lg font-bold">Actividad reciente (Kardex)</h2>
+            <h2 className="text-lg font-bold">Actividad reciente</h2>
             {logs.length === 0 ? <p className="mt-3 text-sm text-slate-500">Sin movimientos registrados todavía.</p> : (
               <ul className="mt-3 space-y-2 text-sm">
                 {logs.map((l) => (

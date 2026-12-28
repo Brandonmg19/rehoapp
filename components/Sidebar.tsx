@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSessionRole, type Role } from "@/components/AuthGuard";
 import { supabase } from "@/lib/supabase";
@@ -17,6 +18,7 @@ const groups: { title: string; links: NavLink[] }[] = [
       { href: "/inventario", label: "Inventario", desc: "Productos y stock", icon: "▦", roles: ["ADMIN", "MANAGER", "ALMACENISTA"] },
       { href: "/almacenes", label: "Almacenes", desc: "Bodegas y traspasos", icon: "⬢", roles: ["ADMIN", "MANAGER", "ALMACENISTA"] },
       { href: "/pedidos", label: "Pedidos", desc: "Órdenes y estados", icon: "🛒", roles: ["ADMIN", "MANAGER", "VENDEDOR"] },
+      { href: "/notificaciones", label: "Notificaciones", desc: "Avisos importantes", icon: "🔔", roles: ALL },
     ],
   },
   {
@@ -40,10 +42,35 @@ const groups: { title: string; links: NavLink[] }[] = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { role, email } = useSessionRole();
+  const { role, email, permissions } = useSessionRole();
+  const [notifCount, setNotifCount] = useState(0);
+
+  useEffect(() => {
+    if (!role) { setNotifCount(0); return; }
+    let cancelled = false;
+    (async () => {
+      const [inv, salesPending, deliveriesPending] = await Promise.all([
+        supabase.from("inventory").select("quantity, min_stock"),
+        supabase.from("sales").select("*", { count: "exact", head: true }).eq("status", "PENDIENTE"),
+        supabase.from("delivery_notes").select("*", { count: "exact", head: true }).in("status", ["PREPARANDO", "EN_TRANSITO"]),
+      ]);
+      if (cancelled) return;
+      const low = (inv.data ?? []).filter((r: { quantity: number; min_stock: number }) => r.quantity <= r.min_stock).length;
+      setNotifCount(low + (salesPending.count ?? 0) + (deliveriesPending.count ?? 0));
+    })();
+    return () => { cancelled = true; };
+  }, [role, pathname]);
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const visibleGroups = groups
-    .map((g) => ({ ...g, links: g.links.filter((l) => role && l.roles.includes(role)) }))
+    .map((g) => ({
+      ...g,
+      links: g.links.filter((l) => {
+        if (!role || !l.roles.includes(role)) return false;
+        const key = l.href.split("/").filter(Boolean)[0] ?? "panel";
+        if (key !== "panel" && permissions?.modules && permissions.modules[key] === false) return false;
+        return true;
+      }),
+    }))
     .filter((g) => g.links.length > 0);
 
   async function logout() {
@@ -84,7 +111,7 @@ export default function Sidebar() {
                   >
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm ${active ? "bg-white/20" : "bg-white/5 group-hover:bg-white/10"}`}>{link.icon}</span>
                     <span>
-                      <span className="block text-sm font-semibold leading-tight">{link.label}</span>
+                      <span className="block text-sm font-semibold leading-tight">{link.label}{link.href === "/notificaciones" && notifCount > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 py-0.5 align-middle text-[10px] font-black text-white">{notifCount}</span>}</span>
                       <span className={`hidden text-[11px] md:block ${active ? "text-green-100" : "text-slate-500"}`}>{link.desc}</span>
                     </span>
                   </Link>
@@ -107,7 +134,7 @@ export default function Sidebar() {
         ) : (
           <>
             <p className="text-xs font-semibold text-green-300">● Base de datos conectada</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">Supabase · rehoapp-sistema</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">Tu información está guardada en la nube ✓</p>
             <Link href="/login" className="mt-3 block rounded-xl bg-green-500 px-3 py-2 text-center text-xs font-bold text-white">Iniciar sesión</Link>
           </>
         )}

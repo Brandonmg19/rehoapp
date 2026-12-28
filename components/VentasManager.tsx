@@ -5,17 +5,19 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import BarcodeScanner from "@/components/BarcodeScanner";
 import { waLink, waMessages } from "@/lib/whatsapp";
+import { useAuth } from "@/components/AuthGuard";
 import { PageHeader, StatCard, StatusBadge, cardCls, inputCls, labelCls, btnPrimary, money } from "@/components/ui";
 
 type Variant = { id: string; product_id: string; sku_variant: string; variant_name: string | null; sale_price: number; purchase_price: number };
 type Product = { id: string; name: string; tax_rate: number };
 type Inv = { id: string; variant_id: string; warehouse_id: string; quantity: number };
 type Warehouse = { id: string; name: string; is_main: boolean };
-type Sale = { id: string; invoice_number: number; grand_total: number; subtotal: number; tax_total: number; status: string; payment_method: string | null; created_at: string; customer_id: string | null };
+type Sale = { id: string; invoice_number: number; grand_total: number; subtotal: number; tax_total: number; status: string; payment_method: string | null; warehouse_id: string | null; created_at: string; customer_id: string | null };
 type Customer = { id: string; full_name: string };
 type Line = { variant_id: string; label: string; qty: number; price: number; tax_rate: number };
 
 export default function VentasManager() {
+  const { can } = useAuth();
   const [variants, setVariants] = useState<Variant[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [inventory, setInventory] = useState<Inv[]>([]);
@@ -140,11 +142,37 @@ export default function VentasManager() {
     } finally { setSaving(false); }
   }
 
+  async function refundFromList(sale: Sale) {
+    if (!window.confirm(`Registrar devolución de la venta #${sale.invoice_number} por ${money(sale.grand_total)}?\n\n• La mercadería vuelve al stock\n• El dinero se marca como reembolsado (${sale.payment_method ?? "pago original"})\n• La venta queda en el historial como DEVUELTA (no se elimina)`)) return;
+    setError(""); setOk("");
+    try {
+      const { data: items, error: ie } = await supabase.from("sale_items").select("*").eq("sale_id", sale.id);
+      if (ie) throw new Error(ie.message);
+      for (const item of items ?? []) {
+        const { data: invRows } = await supabase.from("inventory").select("*").eq("variant_id", item.variant_id).eq("warehouse_id", sale.warehouse_id ?? "");
+        const row = invRows?.[0];
+        if (row) await supabase.from("inventory").update({ quantity: row.quantity + item.quantity }).eq("id", row.id);
+        else if (sale.warehouse_id) await supabase.from("inventory").insert({ variant_id: item.variant_id, warehouse_id: sale.warehouse_id, quantity: item.quantity, min_stock: 5 });
+        await supabase.from("inventory_logs").insert({
+          variant_id: item.variant_id, warehouse_id: sale.warehouse_id, type: "AJUSTE", quantity_change: item.quantity,
+          reference_id: sale.id, reason: `Devolución venta #${sale.invoice_number} · reembolso ${money(sale.grand_total)} (${sale.payment_method ?? "pago original"})`,
+        });
+      }
+      await supabase.from("documents").insert({ name: `Devolución venta #${sale.invoice_number} — reembolso ${money(sale.grand_total)}`, file_url: `/ventas/${sale.id}`, doc_type: "DEVOLUCION", reference_id: sale.id });
+      const { error } = await supabase.from("sales").update({ status: "DEVOLUCION" }).eq("id", sale.id);
+      if (error) throw new Error(error.message);
+      setOk(`↩ Devolución de la venta #${sale.invoice_number} registrada: ${money(sale.grand_total)} reembolsados y stock devuelto.`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error al registrar la devolución.");
+    }
+  }
+
   const customerName = (id: string | null) => customers.find((c) => c.id === id)?.full_name ?? "Cliente";
 
   return (
     <main className="p-6 md:p-8">
-      <PageHeader title="Ventas" description="Registra una venta, descuenta el stock automáticamente y genera su nota de venta y de entrega." />
+      <PageHeader title="Ventas" description="Vende en segundos: elige los productos, cobra, descuenta el inventario y entrega la nota al cliente." />
 
       {error && <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
       {ok && <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">{ok}</div>}
@@ -212,9 +240,10 @@ export default function VentasManager() {
               <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold"><span>Total</span><span className="text-green-700">{money(totals.total)}</span></div>
             </div>
 
-            <button disabled={saving} className="mt-5 w-full rounded-2xl bg-green-600 py-3.5 font-bold text-white shadow-lg shadow-green-600/25 transition hover:bg-green-700 disabled:opacity-50">
-              {saving ? "Registrando venta…" : `✓ Registrar venta · ${money(totals.total)}`}
+            <button disabled={saving || !can("ventas", "crear")} className="btn3d mt-5 w-full rounded-2xl bg-green-600 py-3.5 font-bold text-white shadow-lg shadow-green-600/25 transition hover:bg-green-700 disabled:opacity-50">
+              {!can("ventas", "crear") ? "🔒 Sin permiso para vender" : saving ? "Registrando venta…" : `✓ Registrar venta · ${money(totals.total)}`}
             </button>
+            <p className="mt-2 text-center text-xs text-slate-400">Las ventas registradas no se eliminan: si hay un error, cámbiala a “Devuelto” en Pedidos y el dinero queda registrado.</p>
           </form>
 
           <section className={cardCls}>
@@ -232,6 +261,9 @@ export default function VentasManager() {
                       <StatusBadge text={s.status} />
                       <div className="flex gap-2">
                         <Link href={`/ventas/${s.id}`} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Nota de venta</Link>
+                        {(s.status === "PAGADA" || s.status === "PENDIENTE") && (
+                          <button onClick={() => refundFromList(s)} className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100">↩ Devolver</button>
+                        )}
                         <Link href="/entregas" className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white">Entrega</Link>
                       </div>
                     </div>
@@ -248,8 +280,12 @@ export default function VentasManager() {
         onClose={() => setShowScanner(false)}
         onDecode={(code) => {
           const found = variants.find((v) => v.sku_variant === code);
-          if (!found) { setError(`Código "${code}" no encontrado en el inventario.`); }
-          else { setPickVariant(found.id); setError(""); }
+          if (!found) { setError(`Código "${code}" no está en tu inventario. Créalo primero en Inventario (botón Escanear) y luego vuelve a venderlo.`); }
+          else {
+            setPickVariant(found.id); setError("");
+            const p = products.find((x) => x.id === found.product_id);
+            setOk(`✓ Código ${code} reconocido: ${p?.name ?? "Producto"} ${found.variant_name ?? ""} listo — ajusta la cantidad y toca «+ Agregar».`);
+          }
           setShowScanner(false);
         }}
       />

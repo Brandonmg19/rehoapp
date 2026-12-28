@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import BarcodeScanner from "@/components/BarcodeScanner";
+import { useAuth } from "@/components/AuthGuard";
 
 type Product = { id: string; name: string; sku_base: string; description: string | null; tax_rate: number; category_id: string | null; brand_id: string | null };
 type Variant = { id: string; product_id: string; sku_variant: string; variant_name: string | null; purchase_price: number; sale_price: number };
@@ -31,6 +32,7 @@ const emptyForm = {
 };
 
 export default function InventarioManager() {
+  const { can } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [variants, setVariants] = useState<Variant[]>([]);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
@@ -49,6 +51,21 @@ export default function InventarioManager() {
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [showScanner, setShowScanner] = useState(false);
   const [importSummary, setImportSummary] = useState("");
+  const [scanMsg, setScanMsg] = useState("");
+
+  function handleScanCode(code: string) {
+    setShowScanner(false);
+    const found = rows.find((r) => r.variant.sku_variant === code);
+    if (found) {
+      startEdit(found);
+      setScanMsg(`✓ Código ${code} reconocido: "${found.product.name}" cargado en el formulario. Revisa los datos y presiona «Guardar cambios».`);
+    } else {
+      setEditingVariantId(null);
+      setForm({ ...emptyForm, sku_variant: code, warehouse_id: form.warehouse_id });
+      setScanMsg(`Código ${code} escaneado: aún no existe en tu inventario. Completa nombre, precios y stock, luego presiona «Crear producto» para guardarlo.`);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -380,9 +397,10 @@ export default function InventarioManager() {
   return (
     <main className="p-6 md:p-8">
       <h1 className="text-3xl font-extrabold text-slate-900">Inventario</h1>
-      <p className="mt-1 text-slate-500">CRUD completo conectado a Supabase: productos, variantes, stock por almacén e imágenes.</p>
+      <p className="mt-1 text-slate-500">Registra tus productos, ponles precio y foto, y controla cuánto tienes guardado en cada almacén.</p>
 
       {error && <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>}
+      {scanMsg && <div className="mt-5 flex items-start justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800"><span>📷 {scanMsg}</span><button onClick={() => setScanMsg("")} className="font-bold">✕</button></div>}
 
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Valor inventario</p><p className="mt-1 text-2xl font-bold">${totalValue.toFixed(2)}</p></div>
@@ -420,7 +438,7 @@ export default function InventarioManager() {
                   <select className={input} value={form.warehouse_id} onChange={(e) => setForm({ ...form, warehouse_id: e.target.value })}>
                     <option value="">Sin almacén</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select></div>
-                <div><label className={label}>Stock inicial / actual</label><input type="number" min="0" className={input} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></div>
+                <div><label className={label}>Cantidad en este almacén</label><input type="number" min="0" className={input} value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></div>
                 <div><label className={label}>Stock mínimo</label><input type="number" min="0" className={input} value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
               </div>
               <div><label className={label}>URL de imagen (opcional)</label><input className={input} value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://…" />
@@ -436,7 +454,7 @@ export default function InventarioManager() {
                 <p className="mt-1 text-[11px] text-slate-400">O sube un archivo al bucket «productos».</p></div>
             </div>
             <div className="mt-5 flex gap-2">
-              <button disabled={saving} className="flex-1 rounded-xl bg-green-600 px-4 py-2.5 font-semibold text-white hover:bg-green-700 disabled:opacity-50">{saving ? "Guardando…" : editingVariantId ? "Guardar cambios" : "Crear producto"}</button>
+              <button disabled={saving || !can("inventario", editingVariantId ? "editar" : "crear")} className="btn3d flex-1 rounded-xl bg-green-600 px-4 py-2.5 font-semibold text-white hover:bg-green-700 disabled:opacity-50">{!can("inventario", editingVariantId ? "editar" : "crear") ? "🔒 Sin permiso para guardar" : saving ? "Guardando…" : editingVariantId ? "Guardar cambios" : "Crear producto"}</button>
               {editingVariantId && <button type="button" onClick={() => { setEditingVariantId(null); setForm(emptyForm); }} className="rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-600">Cancelar</button>}
             </div>
           </form>
@@ -497,16 +515,16 @@ export default function InventarioManager() {
                     <p className="text-sm font-semibold text-slate-800">${Number(row.variant.sale_price).toFixed(2)} <span className="font-normal text-slate-400">(compra ${Number(row.variant.purchase_price).toFixed(2)})</span></p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button onClick={() => adjustStock(row, -1)} className="h-9 w-9 rounded-lg bg-white font-bold shadow-sm">−</button>
+                    {can("inventario", "editar") && <button onClick={() => adjustStock(row, -1)} className="btn3d h-9 w-9 rounded-lg bg-white font-bold shadow-sm">−</button>}
                     <span className="min-w-16 text-center text-sm font-bold">Stock: {row.stock}</span>
-                    <button onClick={() => adjustStock(row, 1)} className="h-9 w-9 rounded-lg bg-green-600 font-bold text-white shadow-sm">+</button>
+                    {can("inventario", "editar") && <button onClick={() => adjustStock(row, 1)} className="btn3d h-9 w-9 rounded-lg bg-green-600 font-bold text-white shadow-sm">+</button>}
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${row.stock === 0 ? "bg-red-100 text-red-600" : row.stock <= row.minStock ? "bg-amber-100 text-amber-700" : "bg-green-100 text-green-700"}`}>
                     {row.stock === 0 ? "Agotado" : row.stock <= row.minStock ? "Stock bajo" : "Disponible"}
                   </span>
                   <div className="flex gap-2">
-                    <button onClick={() => startEdit(row)} className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Editar</button>
-                    <button onClick={() => handleDelete(row)} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white">Eliminar</button>
+                    {can("inventario", "editar") && <button onClick={() => startEdit(row)} className="btn3d rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">Editar</button>}
+                    {can("inventario", "eliminar") && <button onClick={() => handleDelete(row)} className="btn3d rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white">Eliminar</button>}
                   </div>
                 </article>
               ))}
@@ -518,7 +536,7 @@ export default function InventarioManager() {
       <BarcodeScanner
         open={showScanner}
         onClose={() => setShowScanner(false)}
-        onDecode={(code) => { setSearch(code); setShowScanner(false); }}
+        onDecode={handleScanCode}
       />
     </main>
   );

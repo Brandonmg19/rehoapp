@@ -92,6 +92,15 @@ html[data-theme="oscuro"] input,
 html[data-theme="oscuro"] select,
 html[data-theme="oscuro"] textarea { background-color: #0f172a; color: #e2e8f0; border-color: #334155; }
 
+@keyframes scanline {
+  0% { top: 8px; }
+  50% { top: calc(100% - 10px); }
+  100% { top: 8px; }
+}
+.scanline {
+  animation: scanline 2.2s ease-in-out infinite;
+}
+
 @media print {
   body * {
     visibility: hidden;

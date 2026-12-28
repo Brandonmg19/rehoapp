@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { MODULE_KEYS, type Permissions, type CrudAction } from "@/components/AuthGuard";
 import { PageHeader, StatCard, cardCls, inputCls, labelCls, btnPrimary } from "@/components/ui";
 
 type Invitation = { id: string; email: string; role: string; token: string; is_used: boolean; expires_at: string; created_at: string };
-type Profile = { id: string; email: string | null; full_name: string | null; role: string; is_active: boolean };
+type Profile = { id: string; email: string | null; full_name: string | null; role: string; is_active: boolean; permissions: Permissions | null };
 
 const ROLES = ["ADMIN", "MANAGER", "ALMACENISTA", "VENDEDOR"] as const;
 const PERMISSIONS: Record<string, string[]> = {
@@ -22,6 +23,45 @@ export default function EquipoManager() {
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [form, setForm] = useState({ email: "", role: "VENDEDOR" });
+  const [openPermId, setOpenPermId] = useState<string | null>(null);
+  const [permDrafts, setPermDrafts] = useState<Record<string, Permissions>>({});
+
+  function defaultPerms(role: string): Permissions {
+    const modules: Record<string, boolean> = {};
+    MODULE_KEYS.forEach((m) => { modules[m.key] = true; });
+    if (role === "VENDEDOR") ["inventario", "almacenes", "entregas", "reportes", "equipo", "bitacora", "admin"].forEach((k) => { modules[k] = false; });
+    if (role === "ALMACENISTA") ["ventas", "pedidos", "reportes", "equipo", "bitacora", "admin"].forEach((k) => { modules[k] = false; });
+    if (role === "MANAGER") ["equipo", "bitacora", "admin"].forEach((k) => { modules[k] = false; });
+    return { modules, actions: {} };
+  }
+
+  function draftFor(p: Profile): Permissions {
+    return permDrafts[p.id] ?? p.permissions ?? defaultPerms(p.role);
+  }
+
+  function setDraftModule(p: Profile, key: string, value: boolean) {
+    const cur = draftFor(p);
+    setPermDrafts((prev) => ({ ...prev, [p.id]: { ...cur, modules: { ...(cur.modules ?? {}), [key]: value } } }));
+  }
+
+  function setDraftAction(p: Profile, module: string, action: CrudAction, value: boolean) {
+    const cur = draftFor(p);
+    setPermDrafts((prev) => ({ ...prev, [p.id]: { ...cur, actions: { ...(cur.actions ?? {}), [module]: { ...(cur.actions?.[module] ?? {}), [action]: value } } } }));
+  }
+
+  async function savePermissions(p: Profile) {
+    setError(""); setOk("");
+    const draft = draftFor(p);
+    const { error } = await supabase.from("profiles").update({ permissions: draft }).eq("id", p.id);
+    if (error) {
+      if (/permission/i.test(error.message)) {
+        setError("Falta activar la columna de permisos en la base de datos: copia el «SQL permisos» desde Administración y ejecútalo en Supabase → SQL Editor.");
+      } else setError(error.message);
+      return;
+    }
+    setOk(`Permisos de ${p.full_name ?? p.email ?? "usuario"} guardados. La persona los verá la próxima vez que inicie sesión.`);
+    await load();
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -131,6 +171,38 @@ export default function EquipoManager() {
                       {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
                     <button onClick={() => updateProfile(p.id, { is_active: !p.is_active })} className={`rounded-xl px-3 py-1.5 text-sm font-bold ${p.is_active ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>{p.is_active ? "Activo" : "Desactivado"}</button>
+                    {p.role !== "ADMIN" && (
+                      <button onClick={() => setOpenPermId(openPermId === p.id ? null : p.id)} className="btn3d rounded-xl bg-slate-900 px-3 py-1.5 text-sm font-bold text-white">
+                        {openPermId === p.id ? "Cerrar permisos" : "🔐 Permisos por módulo"}
+                      </button>
+                    )}
+                    {openPermId === p.id && p.role !== "ADMIN" && (
+                      <div className="w-full rounded-2xl border border-slate-200 bg-white p-4">
+                        <p className="text-sm font-bold text-slate-800">Qué puede ver y hacer {p.full_name ?? p.email}</p>
+                        <p className="mt-1 text-xs text-slate-500">Desmarca un módulo para bloquear su pantalla. En cada módulo activo elige si puede crear, editar o eliminar. El rol sigue siendo el límite máximo: un VENDEDOR nunca entrará a módulos de su rol aunque los marques aquí.</p>
+                        <div className="mt-3 space-y-1.5">
+                          {MODULE_KEYS.map((m) => {
+                            const draft = draftFor(p);
+                            const enabled = draft.modules?.[m.key] !== false;
+                            return (
+                              <div key={m.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                                <label className="flex min-w-44 items-center gap-2 font-semibold text-slate-800">
+                                  <input type="checkbox" checked={enabled} onChange={(e) => setDraftModule(p, m.key, e.target.checked)} className="h-4 w-4 accent-green-600" />
+                                  {m.label}
+                                </label>
+                                {(["crear", "editar", "eliminar"] as CrudAction[]).map((a) => (
+                                  <label key={a} className="flex items-center gap-1.5 text-slate-600">
+                                    <input type="checkbox" disabled={!enabled} checked={(draft.actions?.[m.key]?.[a] ?? true) && enabled} onChange={(e) => setDraftAction(p, m.key, a, e.target.checked)} className="h-4 w-4 accent-green-600 disabled:opacity-40" />
+                                    {a === "crear" ? "Crear" : a === "editar" ? "Editar" : "Eliminar"}
+                                  </label>
+                                ))}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <button onClick={() => savePermissions(p)} className="btn3d mt-3 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white">Guardar permisos</button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

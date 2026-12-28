@@ -53,7 +53,7 @@ async function DashboardContent() {
 
   return (
     <main className="p-6 md:p-8">
-      <PageHeader title="¡Hola! 👋 Esto es tu negocio hoy" description="Resumen en vivo desde tu base de datos: inventario, ventas y entregas pendientes.">
+      <PageHeader title="¡Hola! 👋 Esto es tu negocio hoy" description="Así va tu negocio hoy: cuánto vendiste, qué falta por entregar y qué productos debes reponer.">
         <Link href="/ventas" className="rounded-2xl bg-green-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-green-600/25 transition hover:bg-green-700">+ Nueva venta</Link>
       </PageHeader>
 

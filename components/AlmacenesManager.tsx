@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { PageHeader, cardCls, inputCls, labelCls, btnPrimary, money } from "@/components/ui";
+import { useAuth } from "@/components/AuthGuard";
 
 type Warehouse = { id: string; name: string; location: string | null; is_main: boolean };
 type Variant = { id: string; product_id: string; sku_variant: string; variant_name: string | null; sale_price: number };
@@ -10,6 +11,7 @@ type Product = { id: string; name: string };
 type Inv = { id: string; variant_id: string; warehouse_id: string; quantity: number; min_stock: number; batch_number: string | null };
 
 export default function AlmacenesManager() {
+  const { can } = useAuth();
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [variants, setVariants] = useState<Variant[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -148,7 +150,7 @@ export default function AlmacenesManager() {
                 <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={form.is_main} onChange={(e) => setForm({ ...form, is_main: e.target.checked })} className="h-4 w-4 accent-green-600" /> Es el almacén principal</label>
               </div>
               <div className="mt-5 flex gap-2">
-                <button className={btnPrimary}>{editingId ? "Guardar cambios" : "Crear almacén"}</button>
+                <button disabled={!can("almacenes", editingId ? "editar" : "crear")} className={btnPrimary}>{!can("almacenes", editingId ? "editar" : "crear") ? "🔒 Sin permiso" : editingId ? "Guardar cambios" : "Crear almacén"}</button>
                 {editingId && <button type="button" onClick={() => { setEditingId(null); setForm({ name: "", location: "", is_main: false }); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold">Cancelar</button>}
               </div>
             </form>
@@ -174,7 +176,7 @@ export default function AlmacenesManager() {
                 </div>
                 <div><label className={labelCls}>Cantidad</label><input type="number" min="1" className={inputCls} value={transfer.qty} onChange={(e) => setTransfer({ ...transfer, qty: e.target.value })} /></div>
               </div>
-              <button className={`${btnPrimary} mt-5 w-full`}>Hacer traspaso</button>
+              <button disabled={!can("almacenes", "editar")} className={`${btnPrimary} mt-5 w-full`}>{can("almacenes", "editar") ? "Hacer traspaso" : "🔒 Sin permiso para traspasar"}</button>
             </form>
           </div>
         </>

@@ -75,7 +75,7 @@ export default function BitacoraManager() {
 
   return (
     <main className="p-6 md:p-8">
-      <PageHeader title="Bitácora del sistema" description="Vista de desarrollador (solo ADMIN): auditoría de movimientos y alertas de salud del sistema — falencias, vencimientos y actividad.">
+      <PageHeader title="Bitácora del sistema" description="Historial de todo lo que se movió en tu negocio y avisos de cosas por revisar. Solo para administradores.">
         <button onClick={exportCsv} className={btnDark}>⬇ Exportar bitácora CSV</button>
       </PageHeader>
 
@@ -106,7 +106,7 @@ export default function BitacoraManager() {
 
       <section className={cardCls}>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-bold">Historial de movimientos (Kardex)</h2>
+          <h2 className="text-lg font-bold">Historial de movimientos</h2>
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar producto o motivo…" className="ml-auto w-full rounded-xl border border-slate-200 px-3 py-2 text-sm sm:w-64" />
           <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold">
             {types.map((t) => <option key={t} value={t}>{t === "todos" ? "Todos los tipos" : t}</option>)}

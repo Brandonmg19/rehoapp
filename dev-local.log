@@ -1,0 +1,137 @@
+
+> rehoapp@0.1.0 dev
+> next dev
+
+▲ Next.js 16.5.3 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.100.13:3000
+- Environments: .env.local
+✓ Ready in 3.8s
+✓ Running next.config.ts took 591ms
+- Cache Components enabled
+- Partial Prefetching enabled
+- Experiments (use with caution):
+  ✓ agentFeedback
+
+○ Compiling /login ...
+ GET /login 200 in 3.4s (next.js: 1513ms, application-code: 1877ms)
+ GET / 200 in 2.0s (next.js: 301ms, application-code: 1700ms)
+Error [AuthApiError]: Invalid Refresh Token: Refresh Token Not Found
+    at ignore-listed frames {
+  __isAuthError: true,
+  status: 400,
+  code: 'refresh_token_not_found'
+}
+Error [AuthApiError]: Invalid Refresh Token: Refresh Token Not Found
+    at ignore-listed frames {
+  __isAuthError: true,
+  status: 400,
+  code: 'refresh_token_not_found'
+}
+ GET / 200 in 4.3s (next.js: 15ms, application-code: 4.3s)
+ GET /login?next=%2F 200 in 1323ms (next.js: 110ms, application-code: 1213ms)
+ GET / 200 in 6.0s (next.js: 50ms, application-code: 5.9s)
+ GET / 200 in 2.7s (next.js: 79ms, application-code: 2.6s)
+ GET /login?next=%2F 200 in 967ms (next.js: 33ms, application-code: 934ms)
+ GET /login?next=%2F 200 in 505ms (next.js: 21ms, application-code: 484ms)
+ GET / 200 in 2.8s (next.js: 89ms, application-code: 2.7s)
+ GET / 200 in 2.8s (next.js: 157ms, application-code: 2.6s)
+ GET /inventario 200 in 772ms (next.js: 70ms, application-code: 702ms)
+ GET /inventario 200 in 638ms (next.js: 238ms, application-code: 400ms)
+ GET /almacenes 200 in 379ms (next.js: 73ms, application-code: 306ms)
+ GET /pedidos 200 in 237ms (next.js: 29ms, application-code: 208ms)
+ GET /ventas 200 in 386ms (next.js: 32ms, application-code: 354ms)
+ GET /inventario 200 in 678ms (next.js: 249ms, application-code: 429ms)
+ GET / 200 in 2.2s (next.js: 4ms, application-code: 2.2s)
+ GET /almacenes 200 in 114ms (next.js: 8ms, application-code: 106ms)
+ GET /entregas 200 in 421ms (next.js: 36ms, application-code: 384ms)
+ GET /ventas 200 in 83ms (next.js: 5ms, application-code: 78ms)
+ GET /reportes 200 in 198ms (next.js: 25ms, application-code: 172ms)
+ GET / 200 in 1396ms (next.js: 7ms, application-code: 1389ms)
+ GET /admin 200 in 258ms (next.js: 28ms, application-code: 229ms)
+ GET /equipo 200 in 498ms (next.js: 106ms, application-code: 392ms)
+ GET /bitacora 200 in 576ms (next.js: 157ms, application-code: 419ms)
+ GET /admin 200 in 421ms (next.js: 4ms, application-code: 416ms)
+✓ Compiled in 3.8s
+⚠ ./components/BarcodeScanner.tsx:24:39
+Warning: Module not found: Can't resolve 'html5-qrcode'
+  [90m22 |[0m     ([36masync[0m () => {
+  [90m23 |[0m       [36mtry[0m {
+[33m[1m>[0m [90m24 |[0m         [36mconst[0m { [33mHtml5Qrcode[0m } = [36mawait[0m [36mimport[0m([32m"html5-qrcode"[0m);
+  [90m   |[0m                                       [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m25 |[0m         [36mif[0m (cancelled) [36mreturn[0m;
+  [90m26 |[0m         [36mconst[0m instance = [36mnew[0m [33mHtml5Qrcode[0m([32m"barcode-reader"[0m);
+  [90m27 |[0m         scanner = instance;
+
+
+
+Import traces:
+  Client Component Browser:
+    ./components/BarcodeScanner.tsx [Client Component Browser]
+    ./components/InventarioManager.tsx [Client Component Browser]
+    ./components/InventarioManager.tsx [Server Component]
+    ./app/inventario/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./components/BarcodeScanner.tsx [Client Component SSR]
+    ./components/InventarioManager.tsx [Client Component SSR]
+    ./components/InventarioManager.tsx [Server Component]
+    ./app/inventario/page.tsx [Server Component]
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⚠ ./components/BarcodeScanner.tsx:24:39
+Warning: Module not found: Can't resolve 'html5-qrcode'
+  [90m22 |[0m     ([36masync[0m () => {
+  [90m23 |[0m       [36mtry[0m {
+[33m[1m>[0m [90m24 |[0m         [36mconst[0m { [33mHtml5Qrcode[0m } = [36mawait[0m [36mimport[0m([32m"html5-qrcode"[0m);
+  [90m   |[0m                                       [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m25 |[0m         [36mif[0m (cancelled) [36mreturn[0m;
+  [90m26 |[0m         [36mconst[0m instance = [36mnew[0m [33mHtml5Qrcode[0m([32m"barcode-reader"[0m);
+  [90m27 |[0m         scanner = instance;
+
+
+
+Import traces:
+  Client Component Browser:
+    ./components/BarcodeScanner.tsx [Client Component Browser]
+    ./components/VentasManager.tsx [Client Component Browser]
+    ./components/VentasManager.tsx [Server Component]
+    ./app/ventas/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./components/BarcodeScanner.tsx [Client Component SSR]
+    ./components/VentasManager.tsx [Client Component SSR]
+    ./components/VentasManager.tsx [Server Component]
+    ./app/ventas/page.tsx [Server Component]
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+ GET /admin 200 in 338ms (next.js: 55ms, application-code: 284ms)
+  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\C:\\Users\\brand\\Documents\\rehoapp1\\node_modules\\@zxing\\library\\esm\\core\\datamatrix\\detector").
+  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (1.5s elapsed so far; last modified: "\\\\?\\C:\\Users\\brand\\Documents\\rehoapp1\\node_modules\\@zxing\\library\\esm\\core\\oned\\rss\\expanded\\decoders").
+✓ Compiled in 6.9s
+ GET /admin 200 in 143ms (next.js: 6ms, application-code: 137ms)
+✓ Compiled in 651ms
+✓ Compiled in 353ms
+✓ Compiled in 334ms
+✓ Compiled in 1016ms
+ GET /admin 200 in 196ms (next.js: 7ms, application-code: 189ms)
+✓ Compiled in 1029ms
+⚠ Fast Refresh had to perform a full reload when ./components/AuthGuard.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+✓ Compiled in 1010ms
+⚠ Fast Refresh had to perform a full reload when ./components/AuthGuard.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+⚠ Fast Refresh had to perform a full reload when ./components/AuthGuard.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+⚠ Fast Refresh had to perform a full reload when ./components/AuthGuard.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+⚠ Fast Refresh had to perform a full reload when ./components/AuthGuard.tsx changed. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ GET /admin 200 in 831ms (next.js: 37ms, application-code: 794ms)
+ GET /admin 200 in 889ms (next.js: 10ms, application-code: 878ms)
+✓ Compiled in 343ms
+✓ Compiled in 305ms
+✓ Compiled in 476ms
+✓ Compiled in 660ms
+ GET /admin 200 in 187ms (next.js: 25ms, application-code: 162ms)
+✓ Compiled in 539ms
+✓ Compiled in 243ms

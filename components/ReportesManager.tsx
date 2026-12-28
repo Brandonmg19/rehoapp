@@ -117,7 +117,7 @@ export default function ReportesManager() {
 
   return (
     <main className="p-6 md:p-8">
-      <PageHeader title="Reportes" description="Tus números en claro: ventas, ganancias, productos estrella y stock por categoría — con datos reales.">
+      <PageHeader title="Reportes" description="¿Cómo va tu negocio? Ventas, ganancias y tus productos más vendidos, en gráficos simples.">
         <button onClick={exportCsv} className={btnDark}>⬇ Exportar ventas CSV</button>
       </PageHeader>
 
